@@ -22,6 +22,9 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await initializeObjectBox() ;
+  final themeNotifier = ThemeNotifier();
+  await themeNotifier.loadTheme();
+
   final emailSettings = await SecureStorageService.loadSettings();
   final savedUsername = await SecureStorageService.getUsername();
   final savedPassword = await SecureStorageService.getPassword();
@@ -54,7 +57,7 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => ThemeNotifier()),
+        ChangeNotifierProvider.value(value: themeNotifier),
         ChangeNotifierProvider(create: (_) => EmailSettingsModel()),
         ChangeNotifierProvider(create: (_) => RouteProvider(initialRoute)),
       ],
