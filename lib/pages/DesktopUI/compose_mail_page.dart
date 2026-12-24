@@ -270,11 +270,10 @@ class _ComposeEmailPageState extends State<ComposeEmailPage> {
     );
   }
 
-  /// Returns the email body with default signature appended
   String _getBodyWithSignature(String body) {
-    final signature = '\n\n---\nSent from IITK Mail Client';
-    if (body.isEmpty) {
-      return signature;
+    const signature = '\n\n---\nSent from IITK Mail Client';
+    if (body.trim().isEmpty) {
+      return 'Sent from IITK Mail Client';
     }
     return body + signature;
   }
