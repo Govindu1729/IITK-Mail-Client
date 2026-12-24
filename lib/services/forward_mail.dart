@@ -37,8 +37,9 @@ class EmailForward {
         // forwardAttachments: true,
       );
       final originalBody = originalMessage.body;
+      const signature = '\n\n---\nSent from IITK Mail Client';
       final newBody =
-          "$forwardBody\n\n----Original Message----\n\n$originalBody";
+          "$forwardBody$signature\n\n----Original Message----\n\n$originalBody";
 
       /// Combine reply body with the quoted original message
       builder.text = newBody;

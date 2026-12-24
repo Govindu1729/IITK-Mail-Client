@@ -37,7 +37,8 @@ class EmailReply {
         MailAddress(username, '$username@${emailSettings.domain}'),
       );
       final originalBody = originalMessage.body;
-      final newBody = "$replyBody\n\n----Original Message----\n\n$originalBody";
+      const signature = '\n\n---\nSent from IITK Mail Client';
+      final newBody = "$replyBody$signature\n\n----Original Message----\n\n$originalBody";
 
       /// Combine reply body with the quoted original message
       builder.text = newBody;

@@ -37,9 +37,10 @@ class EmailSender {
 
       await client.authenticate(username, password, AuthMechanism.plain);
 
+      final htmlBody = body.replaceAll('\n', '<br>\n');
       final builder = MessageBuilder.prepareMultipartAlternativeMessage(
         plainText: body,
-        htmlText: "<p>$body</p>",
+        htmlText: "<p>$htmlBody</p>",
       )
         ..from = [MailAddress(username, '$username@$domainName')]
         ..to = to.map((e) => MailAddress(e, e)).toList()
