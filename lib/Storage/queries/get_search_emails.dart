@@ -3,12 +3,13 @@ import "package:logger/logger.dart";
 import "../initializeobjectbox.dart";
 import "../../objectbox.g.dart";
 import "../models/advanced_settings_model.dart";
-import '../services/imap_service.dart';
-import 'package:enough_mail/enough_mail.dart';
+import "../services/imap_service.dart";
+import "../services/save_mails_to_objbox.dart";
+import "package:enough_mail/enough_mail.dart";
 
 final logger = Logger();
 
-List<Email> getSearchEmails({
+Future<List<Email>> getSearchEmails({
   required String searchText,
   required String from,
   required DateTime? dateFrom,
@@ -19,12 +20,12 @@ List<Email> getSearchEmails({
   required String username,
   required String password,
   required EmailSettingsModel emailSettings,
-}) {
+}) async {
   logger.i("search emails from date: $dateFrom");
 
-  // First, fetch emails from IMAP starting from the specified date
+  // Fetch emails from IMAP before filtering, so the local DB is up to date.
   if (dateFrom != null) {
-    _fetchEmailsFromDate(
+    await _fetchEmailsFromDate(
       dateFrom: dateFrom,
       emailSettings: emailSettings,
       username: username,
@@ -32,7 +33,6 @@ List<Email> getSearchEmails({
     );
   }
 
-  // Then filter from local database
   return getFilteredEmails(
     searchText: searchText,
     from: from,
@@ -51,7 +51,13 @@ Future<void> _fetchEmailsFromDate({
   required String password,
 }) async {
   final String serverName = emailSettings.imapServer;
-  final int port = int.parse(emailSettings.imapPort);
+  final int? port = int.tryParse(emailSettings.imapPort);
+
+  if (port == null) {
+    logger.e("Invalid IMAP port: ${emailSettings.imapPort}");
+    return;
+  }
+
   final client = ImapClient(isLogEnabled: false);
 
   try {
@@ -59,24 +65,33 @@ Future<void> _fetchEmailsFromDate({
     await client.login(username, password);
     await client.selectInbox();
 
-    // Format date for IMAP SEARCH criteria (IMAP format: DD-MMM-YYYY)
     final String imapDate = _formatImapDate(dateFrom);
 
-    // Search for emails from the specified date onwards using IMAP SINCE criteria
+    // Use IMAP SEARCH with SINCE key, then fetch matching messages.
+    final searchResult = await client.searchMessages(
+      criteria: 'SINCE $imapDate',
+    );
+
+    final sequenceSet = searchResult.messages.join(',');
+    if (sequenceSet.isEmpty) {
+      logger.i("No messages found since $imapDate");
+      return;
+    }
+
     final fetchResult = await client.fetchMessagesByCriteria(
-      "SINCE $imapDate (UID FLAGS BODY.PEEK[])",
+      '$sequenceSet (UID FLAGS BODY.PEEK[])',
     );
 
     logger.i("Fetched ${fetchResult.messages.length} emails from IMAP from $imapDate");
 
     if (fetchResult.messages.isNotEmpty) {
-      await saveEmailsToDatabase(fetchResult.messages);
+      // Use updateDatabase (merge) instead of saveEmailsToDatabase (which clears).
+      await updateDatabase(fetchResult.messages);
     }
-
-    await client.logout();
   } on ImapException catch (e) {
     logger.e("IMAP failed during date search: $e");
-    rethrow;
+  } finally {
+    await client.logout();
   }
 }
 
