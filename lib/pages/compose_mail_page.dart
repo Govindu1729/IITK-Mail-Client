@@ -26,6 +26,8 @@ class ComposeEmailPage extends StatefulWidget {
 
 class _ComposeEmailPageState extends State<ComposeEmailPage> {
   final List<TextEditingController> _toController = [TextEditingController()];
+  final List<TextEditingController> _ccController = [TextEditingController()];
+  final List<TextEditingController> _bccController = [TextEditingController()];
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _bodyController = TextEditingController();
   List<String> _attachmentPaths = [];
@@ -47,22 +49,27 @@ class _ComposeEmailPageState extends State<ComposeEmailPage> {
           .toList();
 
       setState(() {
-        _attachmentPaths.addAll(paths); /// Append new paths
+        _attachmentPaths.addAll(paths);
         _attachmentFileNames.addAll(paths.map((path) =>
-            File(path).path.split('/').last)); /// Append new file names
+            File(path).path.split('/').last));
       });
     }
+  }
+
+  List<String> _collectRecipients(List<TextEditingController> controllers) {
+    return controllers
+        .map((controller) => controller.text.trim())
+        .where((email) => email.isNotEmpty)
+        .toList();
   }
 
   Future<void> _sendEmail() async {
     final emailSettings =
         Provider.of<EmailSettingsModel>(context, listen: false);
-    List<String> recipients = _toController
-        .map((controller) => controller.text.trim())
-        .where((email) => email.isNotEmpty) /// Filter out empty strings
-        .toList();
+    List<String> recipients = _collectRecipients(_toController);
+    List<String> ccRecipients = _collectRecipients(_ccController);
+    List<String> bccRecipients = _collectRecipients(_bccController);
 
-    /// Check if there are valid recipients
     if (recipients.isEmpty) {
       setState(() {
         _snackBarMessage = 'No recipients specified';
@@ -73,7 +80,7 @@ class _ComposeEmailPageState extends State<ComposeEmailPage> {
       return;
     }
 
-    logger.i('Recipients: $recipients');
+    logger.i('To: $recipients, CC: $ccRecipients, BCC: $bccRecipients');
 
     setState(() {
       _isLoading = true;
@@ -84,6 +91,8 @@ class _ComposeEmailPageState extends State<ComposeEmailPage> {
       username: widget.username,
       password: widget.password,
       to: _toController.map((e) => e.text).toList(),
+      cc: ccRecipients.isNotEmpty ? ccRecipients : null,
+      bcc: bccRecipients.isNotEmpty ? bccRecipients : null,
       subject: _subjectController.text,
       body: _bodyController.text,
       attachmentPaths: _attachmentPaths,
@@ -147,30 +156,30 @@ class _ComposeEmailPageState extends State<ComposeEmailPage> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Row(
-              children: [
-                SizedBox(
-                  width: 70,
-                  child: Text(
-                    'From:',
-                    style: TextStyle(
-                        color: theme.colorScheme.onSurface.withOpacity(0.6),
-                        fontSize: 16),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(8.0),
-                  decoration: BoxDecoration(
-                    color: theme.cardColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(),
-                  ),
-                  child: Text(
-                    "${widget.username}@iitk.ac.in",
-                    style: TextStyle(
-                        color: theme.colorScheme.onSurface.withOpacity(0.6)),
-                  ),
-                ),
-              ],
+                  children: [
+                    SizedBox(
+                      width: 70,
+                      child: Text(
+                        'From:',
+                        style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6),
+                            fontSize: 16),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(8.0),
+                      decoration: BoxDecoration(
+                        color: theme.cardColor,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(),
+                      ),
+                      child: Text(
+                        "${widget.username}@iitk.ac.in",
+                        style: TextStyle(
+                            color: theme.colorScheme.onSurface.withOpacity(0.6)),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -192,6 +201,50 @@ class _ComposeEmailPageState extends State<ComposeEmailPage> {
                   child: InputChipField(
                     suggestionList: objectbox.addressBook,
                     textControllers: _toController,
+                  ),
+                ),
+              ],
+            ),
+            Divider(
+              thickness: 0.5,
+              color: theme.colorScheme.onSurface.withOpacity(0.6),
+            ),
+            Row(
+              children: [
+                Text(
+                  'Cc  ',
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: theme.colorScheme.onSurface.withOpacity(0.8),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: InputChipField(
+                    suggestionList: objectbox.addressBook,
+                    textControllers: _ccController,
+                  ),
+                ),
+              ],
+            ),
+            Divider(
+              thickness: 0.5,
+              color: theme.colorScheme.onSurface.withOpacity(0.6),
+            ),
+            Row(
+              children: [
+                Text(
+                  'Bcc  ',
+                  style: TextStyle(
+                    fontSize: 18,
+                    color: theme.colorScheme.onSurface.withOpacity(0.8),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: InputChipField(
+                    suggestionList: objectbox.addressBook,
+                    textControllers: _bccController,
                   ),
                 ),
               ],
