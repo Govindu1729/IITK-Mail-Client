@@ -3,6 +3,7 @@
 import 'dart:typed_data';
 import 'package:enough_mail/enough_mail.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:iitk_mail_client/Storage/models/email.dart';
 import 'package:iitk_mail_client/Storage/models/message.dart';
 import 'package:iitk_mail_client/Storage/queries/mark_seen.dart';
@@ -153,6 +154,24 @@ class _EmailViewPageState extends State<EmailViewPage> {
     return htmlPattern.hasMatch(input);
   }
 
+  Future<void> _copyEmailContent() async {
+    final content = 'From: $sender\nDate: $date\nSubject: $subject\n\n$body';
+    try {
+      await Clipboard.setData(ClipboardData(text: content));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Email content copied to clipboard')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to copy: $e')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -204,6 +223,10 @@ class _EmailViewPageState extends State<EmailViewPage> {
         automaticallyImplyLeading: false,
         backgroundColor: Colors.transparent,
         actions: [
+          IconButton(
+            icon: Icon(Icons.copy, color: theme.appBarTheme.iconTheme?.color),
+            onPressed: _copyEmailContent,
+          ),
           !isTrashed
           ? IconButton(
             icon: Icon(Icons.delete_outline, color: theme.appBarTheme.iconTheme?.color),

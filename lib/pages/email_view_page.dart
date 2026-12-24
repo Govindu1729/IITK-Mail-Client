@@ -143,11 +143,19 @@ class _EmailViewPageState extends State<EmailViewPage> {
   }
   Future<void> _copyEmailContent() async {
     final content = 'From: $sender\nDate: $date\nSubject: $subject\n\n$body';
-    await Clipboard.setData(ClipboardData(text: content));
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Email content copied to clipboard')),
-      );
+    try {
+      await Clipboard.setData(ClipboardData(text: content));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Email content copied to clipboard')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to copy: $e')),
+        );
+      }
     }
   }
 
